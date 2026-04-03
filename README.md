@@ -1,288 +1,166 @@
-# 旅行规划助手 - 项目运行文档
+# 日照旅游智能问答系统
 
-本文档说明如何从源码构建并运行项目。
+面向**日照市旅游场景**的全栈 Web 应用：基于 **RAG（检索增强生成）** 与 **大语言模型** 回答景点相关问题，集成**高德地图**定位与路线、**科大讯飞**语音输入、用户认证及**管理员知识库维护**。
 
-## 环境要求
+---
 
-- Docker 20.10+
-- Docker Compose 2.0+
-- 至少 4GB 可用内存
-- 至少 10GB 可用磁盘空间
+## 功能概览
 
-## 快速开始
+| 模块 | 说明 |
+|------|------|
+| **智能问答** | 基于 Chroma 向量库 + BGE 中文嵌入检索，DeepSeek 等兼容接口流式生成回答；知识库来源为 `backend/data/*.md` 及管理员添加的文档块 |
+| **地图** | 高德地图 JS API（前端）+ Web 服务 API（后端 POI 搜索、路线等）；提问含景点关键词时可自动在地图上标注 |
+| **语音** | 讯飞 WebSocket 语音听写，支持中文景点名识别 |
+| **用户系统** | 注册 / 登录、JWT、个人中心；用户角色分为 **普通用户** 与 **管理员** |
+| **知识库管理** | 仅管理员可见「知识库管理」入口，可查看 / 添加 / 删除向量库中的文档块（与 RAG 共用同一 Chroma 库） |
 
-### 1. 克隆代码仓库
+---
+
+## 技术栈
+
+| 层级 | 技术 |
+|------|------|
+| 前端 | React 18、TypeScript、Vite、Ant Design、React Router |
+| 后端 | Python 3.11+、FastAPI、SQLAlchemy、Alembic |
+| 数据库 | PostgreSQL、Redis（按项目配置选用） |
+| AI / RAG | LangChain、Chroma、HuggingFace BGE 嵌入、DeepSeek（OpenAI 兼容 API） |
+| 地图 | 高德开放平台（Web 服务 Key + Web 端 JS API Key 与安全密钥） |
+| 语音 | 科大讯飞开放平台 |
+
+---
+
+## 仓库结构（简要）
+
+```
+├── backend/                 # FastAPI 后端
+│   ├── app/                 # 业务代码（api、services、models…）
+│   ├── data/                # 日照旅游 Markdown 知识文档（构建向量库用）
+│   ├── db_chroma/           # 本地 Chroma 向量库（默认不提交 git，需构建生成）
+│   ├── build_knowledge.py   # 从 data/*.md 构建向量库
+│   └── requirements.txt
+├── frontend/                # React 前端
+│   └── src/
+│       ├── pages/           # 页面（首页、智能问答、知识库管理…）
+│       └── modules/         # 地图、语音等模块
+├── doc/                     # 补充文档（运行说明、设计说明等）
+├── docker-compose.yml       # 可选：容器化部署
+└── README.md                # 本文件
+```
+
+---
+
+## 环境要求（本地开发）
+
+- **Node.js** ≥ 18（推荐 20+）
+- **Python** ≥ 3.11
+- **PostgreSQL**（与 `backend/.env` 中 `DATABASE_URL` 一致）
+- 可选：**Redis**（若配置中使用）
+
+---
+
+## 快速开始（本地开发）
+
+### 1. 克隆仓库
 
 ```bash
-git clone git@github.com:1-211250009/LLM4SE_03.git
-cd LLM4SE_03
+git clone <你的仓库地址>
+cd LLM4SE_03-main
 ```
 
-### 2. 配置环境变量
+### 2. 后端配置
 
 ```bash
-# 复制环境变量模板
-cp ENV_EXAMPLE.env .env
+cd backend
+# 复制环境变量模板并编辑（勿将含真实密钥的 .env 提交到 git）
+copy ENV_TEMPLATE.txt .env   # Windows
+# 或 cp ENV_TEMPLATE.txt .env
 
-# 编辑 .env 文件，填入必需的 API 密钥
-vim .env
+# 在 .env 中至少配置：
+# - DATABASE_URL、REDIS_URL、SECRET_KEY
+# - DEEPSEEK_API_KEY（或项目使用的 LLM）
+# - AMAP_KEY（高德 Web 服务 Key，用于后端 POI/路线等；若模板未列出请自行添加一行）
 ```
 
-**必需配置项**（请根据实际情况填写）：
+安装依赖并启动（需在 `backend` 目录下，且已创建数据库）：
 
 ```bash
-# JWT 密钥（必需）
-SECRET_KEY=your-secret-key-change-in-production-at-least-32-characters
+pip install -r requirements.txt
+# 数据库迁移（若项目使用 Alembic，按实际迁移文件执行）
+# alembic upgrade head
 
-# DeepSeek API 密钥（必需，用于 AI 对话）
-# 申请地址: https://platform.deepseek.com/
-DEEPSEEK_API_KEY=your_deepseek_api_key_here
-
-# 百度地图 API 密钥（必需）
-# 申请地址: https://lbsyun.baidu.com/
-BAIDU_MAP_AK=your_baidu_map_ak_here
-BAIDU_MAP_SK=your_baidu_map_sk_here
-BAIDU_MAPS_API_KEY=your_baidu_maps_api_key_here
-
-# 前端 API 地址（根据实际部署地址修改）
-VITE_API_BASE_URL=http://localhost:28820
-
-# 前端百度地图 API Key
-VITE_BAIDU_MAPS_API_KEY=your_baidu_maps_api_key_here
-
-# 科大讯飞配置（可选，用于语音功能）
-# XFYUN_APP_ID=your_xfyun_app_id_here
-# XFYUN_API_KEY=your_xfyun_api_key_here
-# XFYUN_API_SECRET=your_xfyun_api_secret_here
-# VITE_XUNFEI_APP_ID=your_xfyun_app_id_here
-# VITE_XUNFEI_API_KEY=your_xfyun_api_key_here
-# VITE_XUNFEI_API_SECRET=your_xfyun_api_secret_here
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-**如果部署到公网服务器**，需要修改 `VITE_API_BASE_URL`：
+默认 API 文档：<http://localhost:8000/docs>
+
+### 3. 构建 RAG 知识库（首次必做）
+
+在 **`backend` 目录**执行（会下载嵌入模型，首次可能较慢）：
 
 ```bash
-# 将 localhost 改为服务器公网 IP 或域名
-VITE_API_BASE_URL=http://你的公网IP:28820
+python build_knowledge.py
 ```
 
-### 3. 构建并启动服务
+生成向量数据默认写入 `backend/db_chroma/`（该目录已在 `.gitignore` 中忽略）。
+
+### 4. 前端配置
 
 ```bash
-# 停止旧服务（如果有）
-docker-compose down
-
-# 构建镜像并启动所有服务（后台运行）
-docker-compose build --no-cache
-docker-compose up -d
-
-# 查看服务状态
-docker-compose ps
+cd frontend
+# 复制模板为 .env（或参考 frontend/ENV_TEMPLATE.txt 自行创建）
+copy ENV_TEMPLATE.txt .env
 ```
 
-### 4. 初始化数据库（⚠️ 重要步骤）
+在 `frontend/.env` 中配置示例：
 
-**首次运行必须执行以下步骤创建数据库表：**
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000
+VITE_AMAP_KEY=<高德 Web 端(JS API) Key>
+VITE_AMAP_SECURITY_KEY=<高德 JS API 安全密钥>
+# 讯飞语音（若启用）
+VITE_XUNFEI_APP_ID=...
+VITE_XUNFEI_API_KEY=...
+VITE_XUNFEI_API_SECRET=...
+```
+
+安装依赖并启动：
 
 ```bash
-# 1. 生成数据库迁移文件
-docker-compose exec backend alembic revision --autogenerate -m "Initial migration"
-
-# 2. 执行数据库迁移（创建所有表）
-docker-compose exec backend alembic upgrade head
-
-# 3. 验证表是否创建成功
-docker-compose exec postgres psql -U admin -d travel_planner -c "\dt"
+npm install
+npm run dev
 ```
 
-你应该看到以下数据表：
-- `users` - 用户表
-- `trips` - 旅行计划表
-- `itineraries` - 行程安排表
-- `itinerary_items` - 行程节点表
-- `expenses` - 费用记录表
-- `alembic_version` - 迁移版本表
+默认开发地址：<http://localhost:5173>（以 Vite 配置为准）。
 
-### 5. 访问应用
+### 5. 管理员账号
 
-- 🌐 **前端界面**: http://localhost:28810
-- 🔧 **后端 API**: http://localhost:28820
-- 📚 **API 文档**: http://localhost:28820/docs
+数据库中将用户 `role` 设为 `admin` 后，登录即可在导航栏看到「**知识库管理**」。修改角色后建议重新登录或刷新页面以同步权限。
 
-如果部署到公网服务器，将 `localhost` 替换为服务器 IP。
+---
 
-## 常用管理命令
+## Docker 部署（可选）
 
-### 查看服务状态和日志
+若使用根目录 `docker-compose.yml` 与 `ENV_EXAMPLE.env`，可参考原说明进行构建与启动；端口与变量名以当前 `docker-compose` 与模板文件为准。更细的步骤见 **`doc/HOW_TO_RUN.md`**、**`doc/DOCKER_RUN.md`** 等。
 
-```bash
-# 查看所有服务状态
-docker-compose ps
+---
 
-# 查看所有服务日志
-docker-compose logs -f
+## 常见问题
 
-# 查看特定服务日志
-docker-compose logs -f backend
-docker-compose logs -f frontend
-docker-compose logs -f postgres
-```
+| 现象 | 建议 |
+|------|------|
+| 问答无依据或答「知识库未包含」 | 确认已执行 `build_knowledge.py`，且问题与 `data/` 内容相关 |
+| 地图不显示 / 报错 | 检查高德 Key 类型（JS API + 安全密钥）与后端 `AMAP_KEY`（Web 服务） |
+| 知识库管理页加载失败 | 确认后端可正常初始化 RAG（`DEEPSEEK_API_KEY` 等）；必要时查看后端日志 |
+| `ModuleNotFoundError: No module named 'app'` | 启动 uvicorn 时**当前工作目录**应为 `backend` |
 
-### 重启服务
+---
 
-```bash
-# 重启所有服务
-docker-compose restart
+## 相关文档
 
-# 重启特定服务
-docker-compose restart backend
-docker-compose restart frontend
-```
+- `doc/HOW_TO_RUN.md` — 运行方式汇总  
+- `doc/PROJECT_STRUCTURE.md` — 目录说明  
+- `doc/TECHNICAL_DESIGN.md` — 技术设计（若有）  
+- `backend/README.md`、`frontend/README.md` — 子项目说明  
 
-### 停止服务
+---
 
-```bash
-# 停止但保留容器和数据
-docker-compose stop
-
-# 停止并删除容器（保留数据卷）
-docker-compose down
-
-# 停止并删除容器和数据卷（⚠️ 会清空数据库）
-docker-compose down -v
-```
-
-### 进入容器
-
-```bash
-# 进入后端容器
-docker-compose exec backend bash
-
-# 进入数据库容器
-docker-compose exec postgres psql -U admin -d travel_planner
-
-# 进入前端容器
-docker-compose exec frontend sh
-```
-
-## 数据库管理
-
-### 数据库迁移操作
-
-```bash
-# 查看当前迁移版本
-docker-compose exec backend alembic current
-
-# 查看迁移历史
-docker-compose exec backend alembic history
-
-# 生成新的迁移文件
-docker-compose exec backend alembic revision --autogenerate -m "描述"
-
-# 执行迁移（升级到最新版本）
-docker-compose exec backend alembic upgrade head
-
-# 回滚到上一个版本
-docker-compose exec backend alembic downgrade -1
-```
-
-### 数据库备份与恢复
-
-```bash
-# 备份数据库
-docker-compose exec postgres pg_dump -U admin travel_planner > backup.sql
-
-# 恢复数据库
-docker-compose exec -T postgres psql -U admin travel_planner < backup.sql
-```
-
-## 故障排查
-
-### 问题 1：后端报错 "relation does not exist"
-
-**原因**：数据库表未创建
-
-**解决方案**：
-```bash
-docker-compose exec backend alembic revision --autogenerate -m "Initial migration"
-docker-compose exec backend alembic upgrade head
-```
-
-### 问题 2：前端无法连接后端
-
-**原因**：API 地址配置错误或 CORS 问题
-
-**解决方案**：
-1. 检查 `.env` 文件中的 `VITE_API_BASE_URL` 是否正确
-2. 如果修改了 `.env`，必须重新构建前端：
-```bash
-docker-compose build frontend --no-cache
-docker-compose up -d frontend
-```
-
-### 问题 3：构建过程中网络超时
-
-**原因**：Docker 镜像或 npm/pip 包下载失败
-
-**解决方案**：
-1. 检查网络连接
-2. 项目已配置腾讯云镜像源，如仍有问题可重试：
-```bash
-docker-compose build --no-cache
-```
-
-### 问题 4：端口被占用
-
-**原因**：28810 或 28820 端口已被其他程序占用
-
-**解决方案**：
-```bash
-# 查看端口占用
-netstat -tulnp | grep 28810
-netstat -tulnp | grep 28820
-
-# 停止占用端口的程序，或修改 docker-compose.yml 中的端口映射
-```
-
-## 技术架构
-
-- **前端**: React 18 + TypeScript + Vite + Ant Design
-- **后端**: Python 3.11 + FastAPI + SQLAlchemy
-- **数据库**: PostgreSQL 15 + Redis 7
-- **地图**: 百度地图 API
-- **AI**: DeepSeek API
-- **容器化**: Docker + Docker Compose
-
-## 项目结构
-
-```
-LLM4SE_03/
-├── backend/              # 后端代码
-│   ├── app/             # 应用主目录
-│   │   ├── api/         # API 路由
-│   │   ├── models/      # 数据库模型
-│   │   ├── schemas/     # Pydantic 模型
-│   │   ├── services/    # 业务逻辑
-│   │   └── utils/       # 工具函数
-│   ├── alembic/         # 数据库迁移
-│   ├── Dockerfile       # 后端镜像
-│   └── requirements.txt # Python 依赖
-├── frontend/            # 前端代码
-│   ├── src/            # 源代码
-│   │   ├── components/ # 组件
-│   │   ├── pages/      # 页面
-│   │   ├── services/   # API 服务
-│   │   └── modules/    # 功能模块
-│   ├── Dockerfile      # 前端镜像
-│   └── package.json    # Node 依赖
-├── docker-compose.yml  # Docker 编排配置
-└── .env               # 环境变量配置
-```
-
-## 开发团队
-
-南京大学软件学院 LLM4SE 课程项目
-
-## 许可证
-
-本项目仅供学习使用
