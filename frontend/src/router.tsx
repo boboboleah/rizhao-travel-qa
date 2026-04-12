@@ -7,6 +7,7 @@ import Register from './pages/Register/Register';
 import ScenicSpotQA from './pages/ScenicSpotQA/ScenicSpotQA';
 import Profile from './pages/Profile/Profile';
 import KnowledgeBase from './pages/KnowledgeBase/KnowledgeBase';
+import PopularAttractions from './pages/PopularAttractions/PopularAttractions';
 
 // 受保护的路由组件
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -36,6 +37,10 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: <Home />,
+      },
+      {
+        path: 'attractions',
+        element: <PopularAttractions />,
       },
       {
         path: 'qa',

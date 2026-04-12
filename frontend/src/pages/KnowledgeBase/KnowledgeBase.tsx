@@ -3,13 +3,14 @@
  * 支持查看、添加、删除 RAG 知识库中的文档块
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Card,
   Button,
   Table,
   Form,
   Input,
+  AutoComplete,
   message,
   Space,
   Typography,
@@ -18,6 +19,7 @@ import {
 } from 'antd';
 import { DatabaseOutlined, PlusOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
 import { ApiService } from '../../services/api.service';
+import { BRAND_LOGO_URL } from '../../config/brand';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
@@ -34,6 +36,17 @@ const KnowledgeBase: React.FC = () => {
   const [addLoading, setAddLoading] = useState(false);
   const [form] = Form.useForm();
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+
+  /** 表格中已出现的来源 + 默认 manual，便于添加时下拉选择 */
+  const existingSources = useMemo(() => {
+    const s = new Set<string>();
+    s.add('manual');
+    docs.forEach((d) => {
+      const v = (d.source || '').trim();
+      if (v) s.add(v);
+    });
+    return [...s].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+  }, [docs]);
 
   const fetchDocs = useCallback(async () => {
     try {
@@ -70,7 +83,8 @@ const KnowledgeBase: React.FC = () => {
         { content: values.content, source: values.source || 'manual' }
       );
       if (res?.success) {
-        message.success(res.message || `已添加 ${res.chunks_added} 个文本块`);
+        const n = res.chunks_added;
+        message.success(typeof n === 'number' ? `已添加 ${n} 个文本块` : '添加成功');
         form.resetFields();
         fetchDocs();
       } else {
@@ -95,7 +109,8 @@ const KnowledgeBase: React.FC = () => {
         { ids }
       );
       if (res?.success) {
-        message.success(res.message || `已删除 ${res.deleted} 个文本块`);
+        const n = res.deleted;
+        message.success(typeof n === 'number' ? `已删除 ${n} 个文本块` : '删除成功');
         setSelectedRowKeys([]);
         fetchDocs();
       } else {
@@ -142,7 +157,8 @@ const KnowledgeBase: React.FC = () => {
           marginBottom: 24,
         }}
       >
-        <Space>
+        <Space align="center">
+          <img src={BRAND_LOGO_URL} alt="" width={36} height={36} aria-hidden style={{ display: 'block' }} />
           <DatabaseOutlined style={{ fontSize: 28 }} />
           <div>
             <Title level={3} style={{ color: 'white', margin: 0 }}>知识库管理</Title>
@@ -166,7 +182,17 @@ const KnowledgeBase: React.FC = () => {
             />
           </Form.Item>
           <Form.Item name="source" label="来源标识" initialValue="manual">
-            <Input placeholder="如：manual、wanpingkou.md 等" />
+            <AutoComplete
+              options={existingSources.map((s) => ({ value: s, label: s }))}
+              placeholder="从下拉选已有来源，或直接输入新标识"
+              allowClear
+              style={{ width: '100%', maxWidth: 480 }}
+              filterOption={(input, option) =>
+                String(option?.value ?? '')
+                  .toLowerCase()
+                  .includes((input || '').trim().toLowerCase())
+              }
+            />
           </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" loading={addLoading} icon={<PlusOutlined />}>

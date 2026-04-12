@@ -71,36 +71,27 @@ const MapContainer: React.FC<MapContainerProps> = ({
     });
   }, [markers, mapState.isLoading, addMarker, clearMarkers]);
 
-  // 处理路线变化
+  // 处理路线变化（routes 为空时也必须清除已绘制的折线）
   useEffect(() => {
-    // 确保地图已完全加载
-    if (mapState.isLoading || !routes.length) {
-      console.log('路线绘制等待中:', { isLoading: mapState.isLoading, routesCount: routes.length });
+    if (mapState.isLoading) {
       return;
     }
 
     const mapInstance = getMapInstance();
     if (!mapInstance) {
-      console.warn('地图实例未准备好，延迟绘制路线');
-      // 延迟重试 - 使用 forceUpdate 或直接重新执行 useEffect
-      const timer = setTimeout(() => {
-        const retryInstance = getMapInstance();
-        if (retryInstance && routes.length > 0) {
-          console.log('重试绘制路线');
-          // 通过重新检查来触发绘制
-          // 由于 routes 依赖项会触发重新渲染，这里不需要手动触发
-        }
-      }, 500);
-      return () => clearTimeout(timer);
+      return;
     }
 
-    // 清除现有路线
     polylinesRef.current.forEach((p) => {
       try {
         mapInstance.remove(p);
       } catch (_) {}
     });
     polylinesRef.current = [];
+
+    if (!routes.length) {
+      return;
+    }
 
     // 重新添加标记（如果还没有添加）
     markers.forEach(marker => {

@@ -1,1 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--logos" width="31.88" height="32" preserveAspectRatio="xMidYMid meet" viewBox="0 0 256 257"><defs><linearGradient id="IconifyId1813088fe1fbc01fb466" x1="-.828%" x2="57.636%" y1="7.652%" y2="78.411%"><stop offset="0%" stop-color="#41D1FF"></stop><stop offset="100%" stop-color="#BD34FE"></stop></linearGradient><linearGradient id="IconifyId1813088fe1fbc01fb467" x1="43.376%" x2="50.316%" y1="2.242%" y2="89.03%"><stop offset="0%" stop-color="#FFEA83"></stop><stop offset="8.333%" stop-color="#FFDD35"></stop><stop offset="100%" stop-color="#FFA800"></stop></linearGradient></defs><path fill="url(#IconifyId1813088fe1fbc01fb466)" d="M255.153 37.938L134.897 252.976c-2.483 4.44-8.862 4.466-11.382.048L.875 37.958c-2.746-4.814 1.371-10.646 6.827-9.67l120.385 21.517a6.537 6.537 0 0 0 2.322-.004l117.867-21.483c5.438-.991 9.574 4.796 6.877 9.62Z"></path><path fill="url(#IconifyId1813088fe1fbc01fb467)" d="M185.432.063L96.44 17.501a3.268 3.268 0 0 0-2.634 3.014l-5.474 92.456a3.268 3.268 0 0 0 3.997 3.378l24.777-5.718c2.318-.535 4.413 1.507 3.936 3.838l-7.361 36.047c-.495 2.426 1.782 4.5 4.151 3.78l15.304-4.649c2.372-.72 4.652 1.36 4.15 3.788l-11.698 56.621c-.732 3.542 3.979 5.473 5.943 2.437l1.313-2.028l72.516-144.72c1.215-2.423-.88-5.186-3.54-4.672l-25.505 4.922c-2.396.462-4.435-1.77-3.759-4.114l16.646-57.705c.677-2.35-1.37-4.583-3.769-4.113Z"></path></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+海宝·日照海知道 — 图形标识（无文字，透明背景）
+灯塔 / 海上日出 / 海浪 / 对话气泡；用于 favicon 与全站品牌展示。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="海宝 Logo">
+  <defs>
+    <style>
+      .teal { stroke: #2B9BA6; fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+      .teal-solid { fill: #2B9BA6; stroke: none; }
+      .orange { fill: #F29D3D; stroke: none; }
+      .ray { stroke: #F29D3D; stroke-width: 2.6; stroke-linecap: round; }
+    </style>
+  </defs>
+
+  <!-- 气泡主体 + 左下尾巴 -->
+  <path class="teal" fill="none"
+    d="M 60 14
+       c 24 0 44 18 44 40
+       c 0 14 -8 26 -20 32
+       l -8 4 -6 -12
+       c -22 -2 -38 -18 -40 -38
+       c -2 -22 14 -38 34 -40
+       z" />
+
+  <!-- 太阳（右上） -->
+  <circle class="orange" cx="88" cy="38" r="15" />
+  <path class="ray" d="M 92 18 L 96 12" />
+  <path class="ray" d="M 102 24 L 110 20" />
+  <path class="ray" d="M 106 36 L 114 38" />
+
+  <!-- 灯塔 -->
+  <path class="teal" d="M 36 74 L 36 50 L 42 44 L 48 50 L 48 74" />
+  <path class="teal" d="M 34 50 L 50 50" />
+  <path class="teal" d="M 42 44 L 42 38 L 44 36" />
+  <path class="teal-solid" d="M 41 36 L 43 32 L 45 36 Z" />
+
+  <!-- 海浪 -->
+  <path class="teal" d="M 26 80 Q 42 74 58 80 T 88 78" />
+  <path class="teal" d="M 30 88 Q 48 82 66 88 T 96 86" />
+  <path class="teal" d="M 34 96 Q 52 90 72 96 T 100 94" />
+</svg>

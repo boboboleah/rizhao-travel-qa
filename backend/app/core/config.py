@@ -50,6 +50,9 @@ class Settings(BaseSettings):
 
     # 高德地图
     AMAP_KEY: str = ""
+
+    # 联网检索（可选，Tavily）
+    TAVILY_API_KEY: str = ""
     
     # ===== CORS Configuration =====
     CORS_ORIGINS: str = '["http://localhost:5173","http://localhost:3000","http://localhost","http://localhost:80"]'
@@ -71,7 +74,8 @@ class Settings(BaseSettings):
     
     model_config = ConfigDict(
         env_file=".env",
-        case_sensitive=True
+        case_sensitive=True,
+        extra="ignore",  # 忽略 .env 中未声明的变量，避免启动失败
     )
 
 

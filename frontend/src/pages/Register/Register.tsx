@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth.store';
 import { AuthService } from '../../services/auth.service';
 import { RegisterRequest } from '../../types/api.types';
+import { BRAND_LOGO_URL, BRAND_TITLE_FULL } from '../../config/brand';
 
 const { Title, Text } = Typography;
 
@@ -66,11 +67,19 @@ const Register = () => {
         padding: '20px 0'
       }}>
         <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-          <Link to="/" style={{ textDecoration: 'none' }}>
+          <Link to="/" style={{ textDecoration: 'none', display: 'inline-block' }}>
+            <img
+              src={BRAND_LOGO_URL}
+              alt=""
+              width={56}
+              height={56}
+              style={{ display: 'block', margin: '0 auto 12px', filter: 'drop-shadow(0 2px 8px rgba(0,0,0,0.25))' }}
+              aria-hidden
+            />
             <Title level={2} style={{ 
               color: 'white', 
               marginBottom: '6px', 
-              fontSize: '28px',
+              fontSize: '26px',
               fontWeight: 'bold',
               textShadow: '0 2px 4px rgba(0,0,0,0.3)',
               cursor: 'pointer',
@@ -84,7 +93,7 @@ const Register = () => {
               e.currentTarget.style.transform = 'scale(1)';
               e.currentTarget.style.textShadow = '0 2px 4px rgba(0,0,0,0.3)';
             }}>
-              AI旅行规划师
+              {BRAND_TITLE_FULL}
             </Title>
           </Link>
           <Text style={{ 

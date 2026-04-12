@@ -32,6 +32,19 @@ class RouteRequest(BaseModel):
     origin: Dict[str, float] = Field(..., description="起点坐标 {lat, lng}")
     destination: Dict[str, float] = Field(..., description="终点坐标 {lat, lng}")
     mode: str = Field("driving", description="交通方式：driving/walking/transit/bicycling")
+    transit_city: Optional[str] = Field(
+        "日照市",
+        description="公交换乘时的城市名（高德 integrated 必填）",
+    )
+
+
+class POINearbyRequest(BaseModel):
+    """周边 POI 搜索"""
+    location: Dict[str, float] = Field(..., description="中心点 {lat, lng}")
+    keywords: str = Field("", description="关键词，可为空表示按类型搜")
+    types: str = Field("", description="高德 POI 类型码，如 050000 餐饮；空则不限")
+    radius: int = Field(3000, description="半径（米），1–50000")
+    limit: int = Field(20, ge=1, le=50)
 
 
 class GeocodeRequest(BaseModel):
@@ -74,7 +87,8 @@ async def calculate_route(
         result = amap_tools.calculate_route(
             origin=request.origin,
             destination=request.destination,
-            mode=request.mode
+            mode=request.mode,
+            transit_city=request.transit_city,
         )
         return result
     except Exception as e:
@@ -96,6 +110,45 @@ async def geocode_address(
         raise HTTPException(status_code=500, detail=f"地理编码失败: {str(e)}")
 
 
+@router.post("/poi/nearby")
+async def search_poi_nearby(
+    request: POINearbyRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """周边 POI 搜索（高德 place/around）"""
+    try:
+        result = amap_tools.search_poi_around(
+            location=request.location,
+            keywords=request.keywords or "",
+            types=request.types or "",
+            radius=request.radius,
+            limit=request.limit,
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"周边搜索失败: {str(e)}")
+
+
+@router.get("/inputtips")
+async def map_input_tips(
+    keywords: str,
+    city: Optional[str] = "日照市",
+    datatype: str = "all",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """输入提示（高德 assistant/inputtips）"""
+    try:
+        return amap_tools.input_tips(
+            keywords=keywords,
+            city=city,
+            datatype=datatype,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"输入提示失败: {str(e)}")
+
+
 @router.get("/health")
 async def map_health():
     """地图服务健康检查"""
@@ -104,4 +157,19 @@ async def map_health():
         "service": "map",
         "version": "1.0.0"
     }
+
+
+@router.get("/weather")
+async def get_live_weather(
+    city: str = "371100",
+    current_user: User = Depends(get_current_user),
+):
+    """实况天气（默认日照市 adcode 371100）"""
+    result = amap_tools.get_weather(city_adcode=city)
+    if not result.get("success"):
+        raise HTTPException(
+            status_code=500,
+            detail=result.get("error", "天气查询失败"),
+        )
+    return result
 

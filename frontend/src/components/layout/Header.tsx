@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button, Dropdown, Avatar, Space } from 'antd';
 import { UserOutlined, LogoutOutlined, RobotOutlined } from '@ant-design/icons';
 import { useAuthStore } from '../../store/auth.store';
+import { BRAND_LOGO_URL, BRAND_TITLE_SHORT } from '../../config/brand';
 
 interface HeaderProps {
   onToggleChat?: () => void;
@@ -54,17 +55,36 @@ const Header = ({ onToggleChat, isChatOpen }: HeaderProps) => {
           gap: '16px'
         }}>
           {/* Logo */}
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', justifySelf: 'start' }}>
-            <div style={{ 
-              fontSize: '1.5rem', 
-              fontWeight: 'bold', 
-              color: '#1890ff',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text'
-            }}>
-              日照旅游智能问答
+          <Link
+            to="/"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              textDecoration: 'none',
+              justifySelf: 'start',
+            }}
+          >
+            <img
+              src={BRAND_LOGO_URL}
+              alt=""
+              width={40}
+              height={40}
+              style={{ display: 'block', flexShrink: 0 }}
+              aria-hidden
+            />
+            <div
+              style={{
+                fontSize: '1.5rem',
+                fontWeight: 'bold',
+                color: '#1890ff',
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+              }}
+            >
+              {BRAND_TITLE_SHORT}
             </div>
           </Link>
 
@@ -104,6 +124,38 @@ const Header = ({ onToggleChat, isChatOpen }: HeaderProps) => {
               }}
             >
               首页
+            </Link>
+            <Link
+              to="/attractions"
+              style={{
+                color: '#374151',
+                textDecoration: 'none',
+                padding: '10px 20px',
+                borderRadius: '8px',
+                fontSize: '16px',
+                fontWeight: '600',
+                transition: 'all 0.3s ease',
+                position: 'relative',
+                background: 'transparent',
+                border: '1px solid rgba(102, 126, 234, 0.3)',
+              }}
+              onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                e.currentTarget.style.color = '#667eea';
+                e.currentTarget.style.background =
+                  'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)';
+                e.currentTarget.style.borderColor = 'rgba(102, 126, 234, 0.6)';
+                e.currentTarget.style.transform = 'translateY(-2px)';
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.2)';
+              }}
+              onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                e.currentTarget.style.color = '#374151';
+                e.currentTarget.style.background = 'transparent';
+                e.currentTarget.style.borderColor = 'rgba(102, 126, 234, 0.3)';
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = 'none';
+              }}
+            >
+              热门景点
             </Link>
             {isAuthenticated && (
               <>
